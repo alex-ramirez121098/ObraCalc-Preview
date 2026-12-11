@@ -125,7 +125,17 @@ function renderFields(){
  if(current==="puertas"){
   $("fields").insertAdjacentHTML("beforeend",`<div class="field"><p class="photoHelp"><strong>Materiales según apertura:</strong> ObraCalc ajustará los herrajes y accesorios según el tipo seleccionado. La fotografía se muestra como referencia, pero todavía no se analiza automáticamente.</p></div>`);
  }
- $("fields").insertAdjacentHTML("beforeend","<div class=\\\"field\\\"><label>Fotografía de referencia</label><input id=\\\"referencePhoto\\\" type=\\\"file\\\" accept=\\\"image/jpeg,image/png,image/webp\\\" multiple style=\\\"display:none\\\" onchange=\\\"previewReferencePhoto(event)\\\"><input id=\\\"cameraReferencePhoto\\\" type=\\\"file\\\" accept=\\\"image/*\\\" capture=\\\"environment\\\" style=\\\"display:none\\\" onchange=\\\"previewReferencePhoto(event)\\\"><button type=\\\"button\\\" class=\\\"btn\\\" onclick=\\\"document.getElementById('referencePhoto').click()\\\">ELEGIR FOTO DE LA GALERÍA</button><button type=\\\"button\\\" class=\\\"btn secondary\\\" onclick=\\\"document.getElementById('cameraReferencePhoto').click()\\\">TOMAR FOTOGRAFÍA</button><p class=\\\"photoHelp\\\">Usa el primer botón para buscar fotos guardadas en tu teléfono. El segundo abre la cámara. La imagen será una referencia visual; las medidas deben confirmarse manualmente.</p><img id=\\\"referencePhotoPreview\\\" class=\\\"photoPreview\\\" alt=\\\"Vista previa de la fotografía de referencia\\\"><button type=\\\"button\\\" id=\\\"clearReferencePhoto\\\" class=\\\"btn secondary hidden\\\" onclick=\\\"clearReferencePhoto()\\\">QUITAR FOTOGRAFÍA</button></div>");
+ $("fields").insertAdjacentHTML("beforeend", `
+<div class="field">
+<label>Fotografía de referencia</label>
+<input id="referencePhoto" type="file" accept="image/*" multiple style="display:none" onchange="previewReferencePhoto(event)">
+<input id="cameraReferencePhoto" type="file" accept="image/*" capture="environment" style="display:none" onchange="previewReferencePhoto(event)">
+<button type="button" class="btn" onclick="document.getElementById('referencePhoto').click()">ELEGIR FOTO DE LA GALERÍA</button>
+<button type="button" class="btn secondary" onclick="document.getElementById('cameraReferencePhoto').click()">TOMAR FOTOGRAFÍA</button>
+<p class="photoHelp">Usa el primer botón para buscar fotos guardadas en el teléfono. El segundo abre la cámara. La imagen será una referencia visual; las medidas deben confirmarse manualmente.</p>
+<img id="referencePhotoPreview" class="photoPreview" alt="Vista previa de la fotografía de referencia">
+<button type="button" id="clearReferencePhoto" class="btn secondary hidden" onclick="clearReferencePhoto()">QUITAR FOTOGRAFÍA</button>
+</div>`);
 }
 let rejaSections=[{height:100,width:200}];
 function renderSections(){

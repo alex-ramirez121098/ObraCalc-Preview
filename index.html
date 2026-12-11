@@ -40,7 +40,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:10px 6px;
 .footer{text-align:center;color:#94a3b8;font-size:11px;padding:18px 4px}
 .resultHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
 @media(max-width:360px){.grid{grid-template-columns:1fr}.modulebar{grid-template-columns:repeat(2,1fr)}}
-.photoPreview{display:none;width:100%;max-height:280px;object-fit:contain;border:1px solid var(--line);border-radius:12px;margin-top:10px;background:#f8fafc}.photoHelp{font-size:12px;line-height:1.45;color:var(--muted);margin-top:6px}</style></head><body><main class="app">
+.photoPreview{display:none;width:100%;max-height:280px;object-fit:contain;border:1px solid var(--line);border-radius:12px;margin-top:10px;background:#f8fafc}.photoHelp{font-size:12px;line-height:1.45;color:var(--muted);margin-top:6px}textarea{width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:12px;font:16px Arial;background:#fff;color:var(--text);resize:vertical}</style></head><body><main class="app">
 <header class="header"><div class="brand">ObraCalc</div><div class="sub">CALCULADORA DE MATERIALES DE CONSTRUCCIÓN</div><button id="installBtn" class="btn hidden" style="background:#fff;color:#1d4ed8;margin-top:12px" type="button">INSTALAR OBRACALC</button></header>
 <nav class="modulebar" id="modules"></nav>
 <section class="panel">
@@ -64,6 +64,14 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:10px 6px;
 </div>
 <button class="btn secondary" onclick="calculateBudget()">CALCULAR PRESUPUESTO</button>
 <div id="budgetResult" class="note">Calcula primero los materiales. El presupuesto usa la cantidad principal estimada.</div>
+</section>
+<section class="panel" id="aiAssistant">
+<h2>Asistente de construcción IA</h2>
+<p class="note">Consulta sobre materiales, mediciones, procedimientos, presupuestos o planos. Requiere Internet.</p>
+<div class="field"><label for="assistantQuestion">¿Qué necesitas saber?</label><textarea id="assistantQuestion" rows="3" maxlength="4000" placeholder="Ejemplo: ¿Qué materiales necesito para fabricar un portón corredizo de 3 metros?"></textarea></div>
+<button type="button" class="btn" id="askAssistantBtn" onclick="askConstructionAssistant()">CONSULTAR ASISTENTE</button>
+<p id="assistantStatus" class="note" role="status">Asistente pendiente de configurar.</p>
+<div id="assistantAnswer" class="note" aria-live="polite"></div>
 </section>
 <div class="footer">ObraCalc · Versión ampliada de prueba · Verifica medidas y especificaciones antes de construir.</div>
 </main>
@@ -102,6 +110,8 @@ paredes:{title:"Paredes y bloques",fields:[
 ["wallLength","Largo de pared","number","500","cm"],["wallHeight","Alto de pared","number","250","cm"],["blockL","Largo del bloque","number","40","cm"],["blockH","Alto del bloque","number","20","cm"],["waste","Desperdicio","number","5","%"]]}
 };
 let current="rejas", lastPrimary=0, lastUnit="";
+let referenceImageData = "";
+const AI_ENDPOINT = ""; // Se completa con la URL HTTPS del Worker al desplegarlo.
 const $=id=>document.getElementById(id);
 function buildModules(){
  const labels=[["rejas","Rejas y verjas"],["escaleras","Escaleras"],["puertas","Puertas y portones"],["estribos","Hierro y estribos"],["perlines","Perlines y techos"],["gypsum","Gypsum"],["concreto","Concreto"],["paredes","Paredes y bloques"],["ceramica","Cerámica"]];
@@ -149,6 +159,9 @@ function renderFields(){
 <p class="photoHelp">Pulsa directamente el campo correspondiente. El primero abre el selector de imágenes del teléfono; el segundo solicita la cámara. La fotografía sirve como referencia visual y las medidas deben confirmarse manualmente.</p>
 <img id="referencePhotoPreview" class="photoPreview" alt="Vista previa de la fotografía de referencia">
 <button type="button" id="clearReferencePhoto" class="btn secondary hidden" onclick="clearReferencePhoto()">QUITAR FOTOGRAFÍA</button>
+<button type="button" id="analyzePhotoBtn" class="btn" onclick="analyzeReferencePhoto()" disabled>ANALIZAR FOTOGRAFÍA CON IA</button>
+<p id="photoAnalysisStatus" class="photoHelp" role="status">El análisis inteligente requiere conexión a Internet y configurar el servicio IA.</p>
+<div id="photoAnalysisResult" class="photoHelp"></div>
 </div>`);
 }
 let rejaSections=[{height:100,width:200}];
@@ -164,14 +177,59 @@ function previewReferencePhoto(event){
  if(!file.type.startsWith("image/")){alert("Selecciona un archivo de imagen.");event.target.value="";return}
  if(file.size>10*1024*1024){alert("La fotografía debe pesar menos de 10 MB.");event.target.value="";return}
  const reader=new FileReader();
- reader.onload=()=>{const img=$("referencePhotoPreview");img.src=reader.result;img.style.display="block";$("clearReferencePhoto").classList.remove("hidden")};
+ reader.onload=()=>{referenceImageData=String(reader.result||"");const img=$("referencePhotoPreview");img.src=referenceImageData;img.style.display="block";$("clearReferencePhoto").classList.remove("hidden");const analyze=$("analyzePhotoBtn");if(analyze)analyze.disabled=false;const status=$("photoAnalysisStatus");if(status)status.textContent="Fotografía lista. Puedes solicitar el análisis cuando el servicio esté configurado."};
  reader.onerror=()=>alert("No se pudo cargar la fotografía. Intenta nuevamente.");
  reader.readAsDataURL(file);
 }
 function clearReferencePhoto(){
+ referenceImageData="";
  const input=$("referencePhoto"),camera=$("cameraReferencePhoto"),img=$("referencePhotoPreview");
  if(input)input.value="";if(camera)camera.value="";if(img){img.removeAttribute("src");img.style.display="none"}
- const btn=$("clearReferencePhoto");if(btn)btn.classList.add("hidden");
+ const btn=$("clearReferencePhoto");if(btn)btn.classList.add("hidden");const analyze=$("analyzePhotoBtn");if(analyze)analyze.disabled=true;const result=$("photoAnalysisResult");if(result)result.textContent="";const status=$("photoAnalysisStatus");if(status)status.textContent="Fotografía eliminada.";
+}
+async function callAI(payload){
+ if(!AI_ENDPOINT)throw new Error("El servicio IA todavía no está desplegado. Falta configurar la URL segura del Worker.");
+ const response=await fetch(AI_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+ let data={};try{data=await response.json()}catch{}
+ if(!response.ok||!data.ok)throw new Error(data.error||"No se pudo completar la solicitud de IA.");
+ return data;
+}
+function applyAnalysisFields(fields){
+ const applied=[];
+ for(const [id,value] of Object.entries(fields||{})){
+  const el=$(id);if(!el||!definitions[current].fields.some(f=>f[0]===id))continue;
+  if(el.tagName==="SELECT"){
+   const option=[...el.options].find(o=>o.value===String(value));
+   if(option){el.value=option.value;el.dispatchEvent(new Event("change",{bubbles:true}));applied.push(id);}
+  }else if(el.type==="number"&&Number.isFinite(Number(value))&&Number(value)>=0){el.value=String(value);applied.push(id);}
+ }
+ return applied;
+}
+async function analyzeReferencePhoto(){
+ const status=$("photoAnalysisStatus"),result=$("photoAnalysisResult"),button=$("analyzePhotoBtn");
+ if(!referenceImageData){status.textContent="Primero selecciona una fotografía.";return}
+ if(!AI_ENDPOINT){status.textContent="El escáner está preparado, pero falta desplegar el Worker y configurar su URL segura.";return}
+ button.disabled=true;status.textContent="Analizando fotografía…";result.textContent="";
+ try{
+  const data=await callAI({action:"analyze",module:current,image:referenceImageData});
+  const a=data.analysis||{},target=definitions[a.module]?a.module:current;
+  if(target!==current&&target!=="otro")selectModule(target);
+  const applied=applyAnalysisFields(a.fields||{});
+  const uncertain=Array.isArray(a.uncertain_fields)?a.uncertain_fields:[];
+  const questions=Array.isArray(a.questions)?a.questions:[];
+  result.textContent=(a.title||"Análisis completado")+". "+(a.description||"")+" Confianza: "+(a.confidence||"no indicada")+". Campos completados: "+(applied.length?applied.join(", "):"ninguno")+". Datos por confirmar: "+(uncertain.join(", ")||"revisa todas las medidas")+(questions.length?" Preguntas: "+questions.join(" | "):"");
+  status.textContent="Análisis terminado. Revisa cada campo y corrige las medidas antes de calcular.";
+ }catch(error){status.textContent=error.message||"Error al analizar la fotografía."}
+ finally{button.disabled=false}
+}
+async function askConstructionAssistant(){
+ const question=$("assistantQuestion").value.trim(),status=$("assistantStatus"),answer=$("assistantAnswer"),button=$("askAssistantBtn");
+ if(!question){status.textContent="Escribe una consulta.";return}
+ if(!AI_ENDPOINT){status.textContent="El asistente está preparado, pero falta desplegar el Worker y configurar su URL segura.";return}
+ button.disabled=true;status.textContent="Consultando…";answer.textContent="";
+ try{const data=await callAI({action:"chat",module:current,message:question});answer.textContent=data.answer||"No se recibió una respuesta.";status.textContent="Respuesta generada. Verifica especificaciones y medidas antes de construir."}
+ catch(error){status.textContent=error.message||"No se pudo consultar el asistente."}
+ finally{button.disabled=false}
 }
 function setSection(i,k,val){rejaSections[i][k]=Number(val)||0}
 function addSection(){rejaSections.push({height:100,width:200});renderSections()}

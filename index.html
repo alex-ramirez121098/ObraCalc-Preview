@@ -82,10 +82,10 @@ puertas:{title:"Puertas y portones",fields:[
 ["swingDirection","Sentido de apertura","select","exterior","",["Hacia afuera|exterior","Hacia adentro|interior"]],
 ["frame","Ancho de perfil del marco","select","1.5","pulgadas",["1|1","1 1/4|1.25","1 1/2|1.5","2|2","2 1/2|2.5","3|3","3 1/2|3.5","4|4","Personalizar medida|custom"]],
 ["customFrame","Medida personalizada del perfil","number","2.5","pulgadas"],
-["inner","Cantidad de travesaños interiores","number","2","unidades"],["postEmbed","Empotramiento de postes","number","50","cm"],
+["barProfile","Ancho de perfil para barrotes","select","1","pulgadas",["3/8|0.375","1/2|0.5","5/8|0.625","3/4|0.75","1|1","1 1/4|1.25","1 1/2|1.5","2|2","Personalizar medida|custom"]],["customBarProfile","Medida personalizada del perfil de barrotes","number","1","pulgadas"],["cladding","¿Lleva forro de lámina lisa?","select","no","",["No|no","Sí|si"]],["sheetSize","Medida de lámina lisa","select","4x10","pies",["4 × 10 pies|4x10","4 × 8 pies|4x8"]],["inner","Cantidad de travesaños interiores","number","2","unidades"],["postEmbed","Empotramiento de postes","number","50","cm"],
 ["waste","Desperdicio","number","10","%"],["stock","Largo comercial del perfil","number","6","m"]]},
 estribos:{title:"Hierro y estribos",fields:[
-["beamW","Ancho de viga/columna","number","20","cm"],["beamH","Alto de viga/columna","number","30","cm"],["cover","Recubrimiento","number","2.5","cm"],["spacing","Separación entre estribos","number","15","cm"],["length","Longitud del elemento","number","300","cm"],["hook","Longitud adicional por ganchos","number","20","cm"],["waste","Desperdicio","number","5","%"]]},
+["beamW","Ancho de viga/columna","number","20","cm"],["beamH","Alto de viga/columna","number","30","cm"],["cover","Recubrimiento","number","2.5","cm"],["spacing","Separación entre estribos","number","15","cm"],["length","Longitud del elemento","number","300","cm"],["hook","Longitud adicional por ganchos","number","20","cm"],["stock","Largo comercial del hierro","number","6","m"],["waste","Desperdicio","number","5","%"]]},
 perlines:{title:"Perlines y techos",fields:[
 ["roofLength","Largo del techo","number","600","cm"],["roofWidth","Ancho/inclinación del faldón","number","400","cm"],["spacing","Separación entre perlines","number","100","cm"],["stock","Largo comercial del perlin","number","6","m"],["waste","Desperdicio","number","10","%"]]},
 gypsum:{title:"Gypsum",fields:[
@@ -106,9 +106,9 @@ function renderFields(){
  const d=definitions[current];$("formTitle").textContent="Calculadora de "+d.title.toLowerCase();
  $("fields").innerHTML=d.fields.map(f=>{
   const [id,label,type,val,unit,opts]=f;
-  if((id==="customBar" && current!=="rejas") || (id==="customFrame" && current!=="puertas"))return "";
+  if((id==="customBar" && current!=="rejas") || ((id==="customFrame" || id==="barProfile" || id==="customBarProfile" || id==="cladding" || id==="sheetSize") && current!=="puertas"))return "";
   let control=type==="select"?`<select id="${id}">${opts.map(o=>{let [t,v]=o.split("|");return `<option value="${v}" ${v===val?'selected':''}>${t}${id==='bar'?' pulgadas':''}</option>`}).join("")}</select>`:`<input id="${id}" type="number" step="any" value="${val}">`;
-  let hide=(id==="customBar" || id==="customFrame")?"hidden":"";
+  let hide=(id==="customBar" || id==="customFrame" || id==="customBarProfile" || id==="sheetSize")?"hidden":"";
   return `<div class="field ${hide}" id="wrap_${id}"><label for="${id}">${label} <span class="unit">(${unit})</span></label>${control}</div>`;
  }).join("");
  if(current==="rejas"){
@@ -125,6 +125,8 @@ function renderFields(){
  }
  if(current==="puertas"){
   $("frame").addEventListener("change",()=> $("wrap_customFrame").classList.toggle("hidden",$("frame").value!=="custom"));
+  $("barProfile").addEventListener("change",()=> $("wrap_customBarProfile").classList.toggle("hidden",$("barProfile").value!=="custom"));
+  $("cladding").addEventListener("change",()=> $("wrap_sheetSize").classList.toggle("hidden",$("cladding").value!=="si"));
   $("fields").insertAdjacentHTML("beforeend",`<div class="field"><p class="photoHelp"><strong>Materiales según apertura:</strong> ObraCalc ajustará los herrajes y accesorios según el tipo seleccionado. La fotografía se muestra como referencia, pero todavía no se analiza automáticamente.</p></div>`);
  }
  $("fields").insertAdjacentHTML("beforeend", `
@@ -228,23 +230,37 @@ function calculate(){
  case "puertas":{
  const h=v("height"),opening=v("width"),inner=v("inner"),leaves=Number($("leaves").value),type=$("openingType").value,embed=v("postEmbed");
  if(!(h>0&&opening>0&&stock>0&&inner>=0&&embed>=0)){alert("Ingresa alto, ancho, largo comercial y cantidades válidas.");return}
- const profile=$("frame").value==="custom"?v("customFrame"):Number($("frame").value),wasteFactor=1+w/100;
- if(!(profile>0)){alert("Ingresa una medida personalizada de perfil mayor que cero.");return}
+ const frameProfile=$("frame").value==="custom"?v("customFrame"):Number($("frame").value);
+ const barProfile=$("barProfile").value==="custom"?v("customBarProfile"):Number($("barProfile").value);
+ const wasteFactor=1+w/100;
+ if(!(frameProfile>0&&barProfile>0)){alert("Ingresa medidas válidas para los perfiles del marco y los barrotes.");return}
  const leafWidth=type==="abatible"?opening/leaves+1.5:(type==="riel"?opening/leaves+10:opening*1.33/leaves);
  const perimeter=2*(h*leaves+leafWidth*leaves)/100;
  const crossbars=inner*leafWidth*leaves/100;
- const profileTotal=(perimeter+crossbars)*wasteFactor;
- const profilePieces=Math.ceil(profileTotal/stock);
+ const frameTotal=perimeter*wasteFactor;
+ const barTotal=crossbars*wasteFactor;
+ const framePieces=Math.ceil(frameTotal/stock);
+ const barPieces=Math.ceil(barTotal/stock);
  const details=[
  ["Tipo de apertura",type==="abatible"?"Abatible":type==="riel"?"Corrediza con riel al suelo":"Corrediza autoportante"],
  ["Hojas",leaves+" "+(leaves===1?"hoja":"hojas")],
  ["Ancho estimado de cada hoja",fmt(leafWidth)+" cm"],
- ["Marco perimetral total",fmt(perimeter)+" m"],
- ["Travesaños interiores",fmt(crossbars)+" m"],
- ["Perfil total con desperdicio",fmt(profileTotal)+" m"],
- ["Barras comerciales de "+fmt(stock)+" m",profilePieces+" unidades"],
- ["Ancho de perfil seleccionado",fmt(profile)+' pulgadas']
+ ["Perfil para marco",fmt(frameProfile)+' pulgadas'],
+ ["Longitud de marco con desperdicio",fmt(frameTotal)+" m"],
+ ["Barras comerciales para marco de "+fmt(stock)+" m",framePieces+" unidades completas"],
+ ["Perfil para barrotes/travesaños",fmt(barProfile)+' pulgadas'],
+ ["Longitud de barrotes/travesaños con desperdicio",fmt(barTotal)+" m"],
+ ["Barras comerciales para barrotes de "+fmt(stock)+" m",barPieces+" unidades completas"],
+ ["Longitud total de perfiles",fmt(frameTotal+barTotal)+" m"]
  ];
+ if($("cladding").value==="si"){
+  const area=h*leafWidth*leaves/10000;
+  const sheetArea=$("sheetSize").value==="4x10"?(1.2192*3.048):(1.2192*2.4384);
+  const sheetCount=Math.ceil(area*(1+w/100)/sheetArea);
+  details.push(["Forro de lámina lisa",fmt(area)+" m² antes de desperdicio"]);
+  details.push(["Formato de lámina", $("sheetSize").value==="4x10"?"4 × 10 pies":"4 × 8 pies"]);
+  details.push(["Láminas completas estimadas",sheetCount+" unidades"]);
+ }
  let hardware=[];
  if(type==="abatible"){
   const hinges=2*leaves;
@@ -261,15 +277,15 @@ function calculate(){
   details.push(["Cola de contrapeso estimada",fmt(tail)+" cm"],["Carros portantes autoportantes","2 unidades compatibles con el peso"],["Rodillos guía superiores","4 unidades"],["Soportes de recepción","2 unidades"],["Riel dentado y motor","Opcionales; dimensionar según peso"]);
   hardware.push("kit autoportante completo dimensionado por peso y ancho");
  }
- main=fmt(profileTotal)+" m";label="Perfil de fabricación estimado";primary=profileTotal;unit="m";
+ main=fmt(frameTotal+barTotal)+" m";label="Longitud total de perfiles";primary=frameTotal+barTotal;unit="m";
  arr=details;
- note="Cálculo preliminar de perfiles y herrajes según la apertura seleccionada. El número y capacidad de bisagras, ruedas, carros, rieles y postes debe verificarse con el peso real, material, viento, anclajes y ficha del fabricante. La foto aún no se interpreta mediante IA; confirma el tipo de apertura manualmente. No es un plano estructural ni sustituye revisión técnica.";
+ note="Las cantidades de perfiles se separan por marco y barrotes/travesaños, y cada tipo se redondea por separado a barras comerciales completas; no se mezclan perfiles de diferente medida. La cantidad de láminas es una estimación por área: el despiece, orientación de cortes, traslapes y desperdicio real pueden exigir más hojas. Cálculo preliminar de herrajes; bisagras, ruedas, carros, rieles y postes deben verificarse según peso, viento, anclajes y fabricante. La foto aún no se interpreta mediante IA. No sustituye revisión técnica.";
  break}
  case "estribos":{
- const bw=v("beamW"),bh=v("beamH"),cov=v("cover"),sp=v("spacing"),len=v("length"),hook=v("hook");if(!(bw>2*cov&&bh>2*cov&&sp>0&&len>0)){alert("Revisa dimensiones, recubrimiento y separación.");return}
+ const bw=v("beamW"),bh=v("beamH"),cov=v("cover"),sp=v("spacing"),len=v("length"),hook=v("hook"),st=v("stock")||6;if(!(bw>2*cov&&bh>2*cov&&sp>0&&len>0&&st>0)){alert("Revisa dimensiones, recubrimiento y separación.");return}
  const n=Math.floor(len/sp)+1, one=(2*((bw-2*cov)+(bh-2*cov))+hook)/100, total=n*one*(1+w/100);
  main=n+" estribos";label="Cantidad estimada";primary=total;unit="m";
- arr=[["Cantidad de estribos",n],["Dimensión aproximada del estribo",fmt(bw-2*cov)+" × "+fmt(bh-2*cov)+" cm"],["Longitud por estribo",fmt(one)+" m"],["Hierro total con desperdicio",fmt(total)+" m"],["Barras comerciales de 6 m",Math.ceil(total/6)+" unidades"]];
+ arr=[["Cantidad de estribos",n],["Dimensión aproximada del estribo",fmt(bw-2*cov)+" × "+fmt(bh-2*cov)+" cm"],["Longitud por estribo",fmt(one)+" m"],["Hierro total con desperdicio",fmt(total)+" m"],["Barras comerciales de "+fmt(st)+" m",Math.ceil(total/st)+" unidades completas"]];
  note="Cálculo geométrico aproximado con recubrimiento y gancho adicional indicado. Diámetro, longitud de ganchos, radios, anclajes y separación deben definirse según diseño estructural.";
  break}
  case "perlines":{

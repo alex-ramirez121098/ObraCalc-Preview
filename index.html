@@ -113,13 +113,10 @@ function renderFields(){
   <div class="field"><label>Secciones independientes</label><div id="sectionRows"></div>
   <button type="button" class="btn secondary" onclick="addSection()">+ AGREGAR SECCIÓN</button>
   <button type="button" class="btn secondary" onclick="resetSections()">RESTABLECER SECCIONES</button></div>
-  <div class="field"><label for="referencePhoto">Fotografía de referencia de la reja</label>
-  <input id="referencePhoto" type="file" accept="image/*" capture="environment" onchange="previewReferencePhoto(event)">
-  <p class="photoHelp">Puedes tomar una foto con la cámara o elegir una imagen de tu galería. Se usará como guía visual; las medidas deben confirmarse manualmente.</p>
-  <img id="referencePhotoPreview" class="photoPreview" alt="Vista previa de la fotografía de referencia">
-  <button type="button" id="clearReferencePhoto" class="btn secondary hidden" onclick="clearReferencePhoto()">QUITAR FOTOGRAFÍA</button></div>`);
+`);
   renderSections();
  }
+ $("fields").insertAdjacentHTML("beforeend","<div class=\"field\"><label for=\"referencePhoto\">Fotografía de referencia</label><input id=\"referencePhoto\" type=\"file\" accept=\"image/*\" capture=\"environment\" onchange=\"previewReferencePhoto(event)\"><p class=\"photoHelp\">Puedes tomar una foto con la cámara o elegir una imagen de tu galería. Se usará como guía visual para este módulo; las medidas deben confirmarse manualmente.</p><img id=\"referencePhotoPreview\" class=\"photoPreview\" alt=\"Vista previa de la fotografía de referencia\"><button type=\"button\" id=\"clearReferencePhoto\" class=\"btn secondary hidden\" onclick=\"clearReferencePhoto()\">QUITAR FOTOGRAFÍA</button></div>");
 }
 let rejaSections=[{height:100,width:200}];
 function renderSections(){

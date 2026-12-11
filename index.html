@@ -213,7 +213,7 @@ function calculate(){
  const h=v("height"),opening=v("width"),inner=v("inner"),leaves=Number($("leaves").value),type=$("openingType").value,embed=v("postEmbed");
  if(!(h>0&&opening>0&&stock>0&&inner>=0&&embed>=0)){alert("Ingresa alto, ancho, largo comercial y cantidades válidas.");return}
  const profile=Number($("frame").value),wasteFactor=1+w/100;
- const leafWidth=type==="abatible"?opening/leaves+1.5:(type==="riel"?opening+10:opening*1.33);
+ const leafWidth=type==="abatible"?opening/leaves+1.5:(type==="riel"?opening/leaves+10:opening*1.33/leaves);
  const perimeter=2*(h*leaves+leafWidth*leaves)/100;
  const crossbars=inner*leafWidth*leaves/100;
  const profileTotal=(perimeter+crossbars)*wasteFactor;
@@ -241,7 +241,7 @@ function calculate(){
   hardware.push("riel inferior, ruedas, guías y topes");
  }else{
   const tail=opening*0.33;
-  details.push(["Cola de contrapeso estimada",fmt(tail)+" cm"],["Carros/carrocerías autoportantes","2 unidades compatibles con el peso"],["Rodillos guía superiores","4 unidades"],["Soportes de recepción","2 unidades"],["Riel dentado y motor","Opcionales; dimensionar según peso"]);
+  details.push(["Cola de contrapeso estimada",fmt(tail)+" cm"],["Carros portantes autoportantes","2 unidades compatibles con el peso"],["Rodillos guía superiores","4 unidades"],["Soportes de recepción","2 unidades"],["Riel dentado y motor","Opcionales; dimensionar según peso"]);
   hardware.push("kit autoportante completo dimensionado por peso y ancho");
  }
  main=fmt(profileTotal)+" m";label="Perfil de fabricación estimado";primary=profileTotal;unit="m";

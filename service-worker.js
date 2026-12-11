@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "obracalc-v6";
+const CACHE_NAME = "obracalc-v7";
 
 const FILES_TO_CACHE = [
   "./",

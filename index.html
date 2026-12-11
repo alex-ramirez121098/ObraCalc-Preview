@@ -75,6 +75,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:10px 6px;
 </section>
 <div class="footer">ObraCalc · Versión ampliada de prueba · Verifica medidas y especificaciones antes de construir.</div>
 </main>
+<script src="./ai-config.js"></script>
 <script>
 const definitions = {
 rejas:{title:"Rejas y verjas",fields:[
@@ -111,13 +112,13 @@ paredes:{title:"Paredes y bloques",fields:[
 };
 let current="rejas", lastPrimary=0, lastUnit="";
 let referenceImageData = "";
-const AI_ENDPOINT = ""; // Se completa con la URL HTTPS del Worker al desplegarlo.
+const AI_ENDPOINT = window.OBRACALC_AI_ENDPOINT || "";
 const $=id=>document.getElementById(id);
 function buildModules(){
  const labels=[["rejas","Rejas y verjas"],["escaleras","Escaleras"],["puertas","Puertas y portones"],["estribos","Hierro y estribos"],["perlines","Perlines y techos"],["gypsum","Gypsum"],["concreto","Concreto"],["paredes","Paredes y bloques"],["ceramica","Cerámica"]];
  $("modules").innerHTML=labels.map(([k,l])=>`<button class="module ${k===current?'active':''}" onclick="selectModule('${k}')">${l}</button>`).join("");
 }
-function selectModule(k){current=k;buildModules();renderFields();$("results").classList.add("hidden");$("budgetResult").textContent="Calcula primero los materiales."}
+function selectModule(k){current=k;buildModules();renderFields();if(referenceImageData){const preview=$("referencePhotoPreview"),clear=$("clearReferencePhoto"),analyze=$("analyzePhotoBtn");if(preview){preview.src=referenceImageData;preview.style.display="block"}if(clear)clear.classList.remove("hidden");if(analyze)analyze.disabled=false;const photoStatus=$("photoAnalysisStatus");if(photoStatus)photoStatus.textContent="Fotografía conservada al cambiar de módulo."} $("results").classList.add("hidden");$("budgetResult").textContent="Calcula primero los materiales."}
 function renderFields(){
  const d=definitions[current];$("formTitle").textContent="Calculadora de "+d.title.toLowerCase();
  $("fields").innerHTML=d.fields.map(f=>{
@@ -214,11 +215,12 @@ async function analyzeReferencePhoto(){
   const data=await callAI({action:"analyze",module:current,image:referenceImageData});
   const a=data.analysis||{},target=definitions[a.module]?a.module:current;
   if(target!==current&&target!=="otro")selectModule(target);
+  const freshStatus=$("photoAnalysisStatus"),freshResult=$("photoAnalysisResult");
   const applied=applyAnalysisFields(a.fields||{});
   const uncertain=Array.isArray(a.uncertain_fields)?a.uncertain_fields:[];
   const questions=Array.isArray(a.questions)?a.questions:[];
-  result.textContent=(a.title||"Análisis completado")+". "+(a.description||"")+" Confianza: "+(a.confidence||"no indicada")+". Campos completados: "+(applied.length?applied.join(", "):"ninguno")+". Datos por confirmar: "+(uncertain.join(", ")||"revisa todas las medidas")+(questions.length?" Preguntas: "+questions.join(" | "):"");
-  status.textContent="Análisis terminado. Revisa cada campo y corrige las medidas antes de calcular.";
+  freshResult.textContent=(a.title||"Análisis completado")+". "+(a.description||"")+" Confianza: "+(a.confidence||"no indicada")+". Campos completados: "+(applied.length?applied.join(", "):"ninguno")+". Datos por confirmar: "+(uncertain.join(", ")||"revisa todas las medidas")+(questions.length?" Preguntas: "+questions.join(" | "):"");
+  freshStatus.textContent="Análisis terminado. Revisa cada campo y corrige las medidas antes de calcular.";
  }catch(error){status.textContent=error.message||"Error al analizar la fotografía."}
  finally{button.disabled=false}
 }

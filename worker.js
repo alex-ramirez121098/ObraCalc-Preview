@@ -4,7 +4,7 @@
  * and ALLOWED_ORIGIN as https://alex-ramirez121098.github.io
  */
 const MODEL = "gpt-6.2-astra";
-const MAX_IMAGE_CHARS = 9_000_000;
+const MAX_IMAGE_CHARS = 13_500_000;
 const MAX_MESSAGE_CHARS = 4000;
 const JSON_HEADERS = {
   "content-type": "application/json; charset=utf-8",

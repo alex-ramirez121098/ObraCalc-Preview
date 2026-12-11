@@ -34,3 +34,10 @@ Este archivo explica cómo activar el análisis de fotografías sin publicar la 
 - Las imágenes no se guardan en este Worker.
 - La IA no debe inferir dimensiones físicas sin una referencia de escala. El usuario debe revisar y confirmar todos los datos antes de calcular.
 - El servicio IA necesita Internet. Los módulos y cálculos locales deben seguir funcionando sin conexión.
+
+
+## Conectar la interfaz de ObraCalc
+
+Después de implementar el Worker, copia su URL HTTPS pública. En `index.html`, busca `const AI_ENDPOINT = "";` y pega la URL entre las comillas. Guarda el archivo y publica el cambio. No pegues la clave de API en ese campo: ahí va únicamente la URL pública del Worker. El botón de análisis de foto y el chat del asistente usan el mismo Worker.
+
+**Protección adicional obligatoria antes de abrirlo al público:** activa una regla de límite de solicitudes por IP en Cloudflare para el endpoint del Worker y establece límites de gasto/uso en la cuenta de API. CORS limita el origen del navegador, pero no evita por sí solo llamadas automatizadas.

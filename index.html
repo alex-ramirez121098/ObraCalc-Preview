@@ -92,13 +92,19 @@ gypsum:{title:"Gypsum",fields:[
 ["roomLength","Largo del área","number","400","cm"],["roomWidth","Ancho del área","number","300","cm"],["sheetL","Largo de lámina","number","244","cm"],["sheetW","Ancho de lámina","number","122","cm"],["studSpacing","Separación de estructura","number","40","cm"],["stock","Largo comercial del perfil","number","6","m"],["waste","Desperdicio","number","10","%"]]},
 concreto:{title:"Concreto",fields:[
 ["cLength","Largo","number","300","cm"],["cWidth","Ancho","number","200","cm"],["cHeight","Espesor/alto","number","10","cm"],["waste","Desperdicio","number","5","%"],["cementYield","Rendimiento de una bolsa","number","0.035","m³/bolsa"],["sandRatio","Arena por m³","number","0.56","m³"],["gravelRatio","Grava por m³","number","0.84","m³"]]},
+ceramica:{title:"Cerámica",fields:[
+["areaLength","Largo del área","number","400","cm"],["areaWidth","Ancho del área","number","300","cm"],
+["tileL","Largo de la pieza","number","60","cm"],["tileW","Ancho de la pieza","number","60","cm"],
+["tilesPerBox","Piezas por caja","number","4","piezas"],["waste","Desperdicio","number","10","%"],
+["adhesiveRate","Consumo de pegamento","number","4.5","kg/m²"],["bagWeight","Peso de saco de pegamento","number","20","kg"],
+["groutRate","Consumo de fragua","number","0.3","kg/m²"]]},
 paredes:{title:"Paredes y bloques",fields:[
 ["wallLength","Largo de pared","number","500","cm"],["wallHeight","Alto de pared","number","250","cm"],["blockL","Largo del bloque","number","40","cm"],["blockH","Alto del bloque","number","20","cm"],["waste","Desperdicio","number","5","%"]]}
 };
 let current="rejas", lastPrimary=0, lastUnit="";
 const $=id=>document.getElementById(id);
 function buildModules(){
- const labels=[["rejas","Rejas y verjas"],["escaleras","Escaleras"],["puertas","Puertas y portones"],["estribos","Hierro y estribos"],["perlines","Perlines y techos"],["gypsum","Gypsum"],["concreto","Concreto"],["paredes","Paredes y bloques"]];
+ const labels=[["rejas","Rejas y verjas"],["escaleras","Escaleras"],["puertas","Puertas y portones"],["estribos","Hierro y estribos"],["perlines","Perlines y techos"],["gypsum","Gypsum"],["concreto","Concreto"],["paredes","Paredes y bloques"],["ceramica","Cerámica"]];
  $("modules").innerHTML=labels.map(([k,l])=>`<button class="module ${k===current?'active':''}" onclick="selectModule('${k}')">${l}</button>`).join("");
 }
 function selectModule(k){current=k;buildModules();renderFields();$("results").classList.add("hidden");$("budgetResult").textContent="Calcula primero los materiales."}
@@ -308,6 +314,16 @@ function calculate(){
  main=fmt(vol)+" m³";label="Volumen de concreto con desperdicio";primary=bags;unit="bolsas";
  arr=[["Volumen sin desperdicio",fmt(L*W*H/1e6)+" m³"],["Volumen con desperdicio",fmt(vol)+" m³"],["Cemento estimado",bags+" bolsas"],["Arena estimada",fmt(sandV)+" m³"],["Grava estimada",fmt(gravelV)+" m³"]];
  note="Las cantidades de cemento, arena y grava dependen de la dosificación real. Rendimiento y proporciones son editables y deben ajustarse a la resistencia y mezcla especificadas.";
+ break}
+ case "ceramica":{
+ const L=v("areaLength"),W=v("areaWidth"),tl=v("tileL"),tw=v("tileW"),perBox=v("tilesPerBox"),adhRate=v("adhesiveRate"),bag=v("bagWeight"),groutRate=v("groutRate");
+ if(!(L>0&&W>0&&tl>0&&tw>0&&perBox>0&&adhRate>0&&bag>0&&groutRate>=0&&w>=0)){alert("Revisa las medidas, el desperdicio y los rendimientos de cerámica.");return}
+ const area=L*W/10000, areaWithWaste=area*(1+w/100), tileArea=tl*tw/10000;
+ const pieces=Math.ceil(areaWithWaste/tileArea), boxes=Math.ceil(pieces/perBox);
+ const adhesiveKg=areaWithWaste*adhRate, adhesiveBags=Math.ceil(adhesiveKg/bag), groutKg=areaWithWaste*groutRate;
+ main=boxes+" cajas";label="Cajas de cerámica necesarias";primary=boxes;unit="cajas";
+ arr=[["Área sin desperdicio",fmt(area)+" m²"],["Área con desperdicio",fmt(areaWithWaste)+" m²"],["Piezas necesarias",pieces+" unidades"],["Piezas por caja",perBox+" unidades"],["Cajas comerciales completas",boxes+" cajas"],["Pegamento estimado",fmt(adhesiveKg)+" kg"],["Sacos de pegamento de "+fmt(bag,0)+" kg",adhesiveBags+" sacos"],["Fragua estimada",fmt(groutKg)+" kg"]];
+ note="Cálculo por área rectangular y formato de pieza. Las cajas y sacos se redondean hacia arriba a unidades completas. El consumo de pegamento y fragua es editable y depende del tamaño de llana, planeidad, ancho de junta y fabricante. No incluye zócalos, escaleras, cortes diagonales ni nivelación.";
  break}
  case "paredes":{
  const L=v("wallLength"),H=v("wallHeight"),bl=v("blockL"),bh=v("blockH");if(!(L>0&&H>0&&bl>0&&bh>0)){alert("Ingresa dimensiones válidas.");return}

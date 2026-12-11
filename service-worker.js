@@ -4,7 +4,8 @@ const CACHE_NAME = "obracalc-v11";
 const FILES_TO_CACHE = [
   "./",
   "./index.html",
-  "./manifest.json"
+  "./manifest.json",
+  "./ai-config.js"
 ];
 
 self.addEventListener("install", event => {

@@ -76,7 +76,13 @@ rejas:{title:"Rejas y verjas",fields:[
 escaleras:{title:"Escaleras",fields:[
 ["rise","Altura vertical","number","280","cm"],["run","Longitud horizontal","number","300","cm"]]},
 puertas:{title:"Puertas y portones",fields:[
-["height","Alto","number","200","cm"],["width","Ancho","number","100","cm"],["frame","Perfil del marco","select","1","pulgadas",["1|1","1 1/4|1.25","1 1/2|1.5","2|2"]],["inner","Cantidad de travesaños interiores","number","2","unidades"],["waste","Desperdicio","number","10","%"],["stock","Largo comercial del perfil","number","6","m"]]},
+["height","Alto del portón","number","200","cm"],["width","Ancho del paso","number","300","cm"],
+["openingType","Tipo de apertura","select","abatible","",["Abatible|abatible","Corrediza con riel al suelo|riel","Corrediza autoportante|autoportante"]],
+["leaves","Cantidad de hojas","select","2","hojas",["Una hoja|1","Dos hojas|2"]],
+["swingDirection","Sentido de apertura","select","exterior","",["Hacia afuera|exterior","Hacia adentro|interior"]],
+["frame","Perfil del marco","select","1.5","pulgadas",["1|1","1 1/4|1.25","1 1/2|1.5","2|2"]],
+["inner","Cantidad de travesaños interiores","number","2","unidades"],["postEmbed","Empotramiento de postes","number","50","cm"],
+["waste","Desperdicio","number","10","%"],["stock","Largo comercial del perfil","number","6","m"]]},
 estribos:{title:"Hierro y estribos",fields:[
 ["beamW","Ancho de viga/columna","number","20","cm"],["beamH","Alto de viga/columna","number","30","cm"],["cover","Recubrimiento","number","2.5","cm"],["spacing","Separación entre estribos","number","15","cm"],["length","Longitud del elemento","number","300","cm"],["hook","Longitud adicional por ganchos","number","20","cm"],["waste","Desperdicio","number","5","%"]]},
 perlines:{title:"Perlines y techos",fields:[
@@ -115,6 +121,9 @@ function renderFields(){
   <button type="button" class="btn secondary" onclick="resetSections()">RESTABLECER SECCIONES</button></div>
 `);
   renderSections();
+ }
+ if(current==="puertas"){
+  $("fields").insertAdjacentHTML("beforeend",`<div class="field"><p class="photoHelp"><strong>Materiales según apertura:</strong> ObraCalc ajustará los herrajes y accesorios según el tipo seleccionado. La fotografía se muestra como referencia, pero todavía no se analiza automáticamente.</p></div>`);
  }
  $("fields").insertAdjacentHTML("beforeend","<div class=\"field\"><label for=\"referencePhoto\">Fotografía de referencia</label><input id=\"referencePhoto\" type=\"file\" accept=\"image/*\" capture=\"environment\" onchange=\"previewReferencePhoto(event)\"><p class=\"photoHelp\">Puedes tomar una foto con la cámara o elegir una imagen de tu galería. Se usará como guía visual para este módulo; las medidas deben confirmarse manualmente.</p><img id=\"referencePhotoPreview\" class=\"photoPreview\" alt=\"Vista previa de la fotografía de referencia\"><button type=\"button\" id=\"clearReferencePhoto\" class=\"btn secondary hidden\" onclick=\"clearReferencePhoto()\">QUITAR FOTOGRAFÍA</button></div>");
 }
@@ -201,11 +210,43 @@ function calculate(){
  note="La aplicación busca una contrahuella cercana a 17.5 cm y una relación 2C + H cercana a 63 cm. Se consideran "+best.n+" contrahuellas y "+treadCount+" huellas (una menos), para llegar al nivel superior. Las dimensiones se calculan para ajustarse exactamente a la altura y longitud ingresadas. Verifica normativa local, altura libre, descansos, cargas y seguridad antes de construir.";
  break}
  case "puertas":{
- const h=v("height"),width=v("width"),inner=v("inner");if(!(h>0&&width>0)){alert("Ingresa alto y ancho válidos.");return}
- const frame=2*(h+width)/100, internal=inner*width/100, total=(frame+internal)*(1+w/100);
- main=fmt(total)+" m";label="Perfil total estimado";primary=total;unit="m";
- arr=[["Marco perimetral",fmt(frame)+" m"],["Travesaños interiores",fmt(internal)+" m"],["Perfil total con desperdicio",fmt(total)+" m"],["Piezas comerciales de "+stock+" m",Math.ceil(total/stock)+" unidades"],["Ancho del perfil seleccionado",$("frame").value+'"']];
- note="Estimación de marco rectangular y travesaños horizontales de ancho completo. No incluye bisagras, cerradura, refuerzos, forro ni postes de soporte.";
+ const h=v("height"),opening=v("width"),inner=v("inner"),leaves=Number($("leaves").value),type=$("openingType").value,embed=v("postEmbed");
+ if(!(h>0&&opening>0&&stock>0&&inner>=0&&embed>=0)){alert("Ingresa alto, ancho, largo comercial y cantidades válidas.");return}
+ const profile=Number($("frame").value),wasteFactor=1+w/100;
+ const leafWidth=type==="abatible"?opening/leaves+1.5:(type==="riel"?opening+10:opening*1.33);
+ const perimeter=2*(h+leafWidth*leaves)/100;
+ const crossbars=inner*leafWidth*leaves/100;
+ const profileTotal=(perimeter+crossbars)*wasteFactor;
+ const profilePieces=Math.ceil(profileTotal/stock);
+ const details=[
+ ["Tipo de apertura",type==="abatible"?"Abatible":type==="riel"?"Corrediza con riel al suelo":"Corrediza autoportante"],
+ ["Hojas",leaves+" "+(leaves===1?"hoja":"hojas")],
+ ["Ancho estimado de cada hoja",fmt(leafWidth)+" cm"],
+ ["Marco perimetral total",fmt(perimeter)+" m"],
+ ["Travesaños interiores",fmt(crossbars)+" m"],
+ ["Perfil total con desperdicio",fmt(profileTotal)+" m"],
+ ["Barras comerciales de "+fmt(stock)+" m",profilePieces+" unidades"],
+ ["Perfil seleccionado",profile+'" pulgadas']
+ ];
+ let hardware=[];
+ if(type==="abatible"){
+  const hinges=2*leaves;
+  details.push(["Bisagras reforzadas",hinges+" unidades (mínimo estimado)"],["Postes laterales","2 unidades de "+fmt(h+embed)+" cm"],["Pasador o cerradura","1 juego"],["Topes de apertura","2 unidades"]);
+  if(leaves===2)details.push(["Pasadores al piso","2 unidades"]);
+  details.push(["Sentido de apertura",$("swingDirection").value==="exterior"?"Hacia afuera":"Hacia adentro"]);
+  hardware.push("bisagras, postes, cerradura/pasador y topes");
+ }else if(type==="riel"){
+  const rail=opening+100,wheels=2*leaves;
+  details.push(["Riel inferior",fmt(rail/100)+" m (paso + 1 m de reserva estimada)"],["Ruedas para riel",wheels+" unidades (2 por hoja)"],["Guías superiores",2*leaves+" unidades"],["Topes de recorrido","2 unidades"],["Soportes del riel","Según fabricante y base"]);
+  hardware.push("riel inferior, ruedas, guías y topes");
+ }else{
+  const tail=opening*0.33;
+  details.push(["Cola de contrapeso estimada",fmt(tail)+" cm"],["Carros/carrocerías autoportantes","2 unidades compatibles con el peso"],["Rodillos guía superiores","4 unidades"],["Soportes de recepción","2 unidades"],["Riel dentado y motor","Opcionales; dimensionar según peso"]);
+  hardware.push("kit autoportante completo dimensionado por peso y ancho");
+ }
+ main=fmt(profileTotal)+" m";label="Perfil de fabricación estimado";primary=profileTotal;unit="m";
+ arr=details;
+ note="Cálculo preliminar de perfiles y herrajes según la apertura seleccionada. El número y capacidad de bisagras, ruedas, carros, rieles y postes debe verificarse con el peso real, material, viento, anclajes y ficha del fabricante. La foto aún no se interpreta mediante IA; confirma el tipo de apertura manualmente. No es un plano estructural ni sustituye revisión técnica.";
  break}
  case "estribos":{
  const bw=v("beamW"),bh=v("beamH"),cov=v("cover"),sp=v("spacing"),len=v("length"),hook=v("hook");if(!(bw>2*cov&&bh>2*cov&&sp>0&&len>0)){alert("Revisa dimensiones, recubrimiento y separación.");return}

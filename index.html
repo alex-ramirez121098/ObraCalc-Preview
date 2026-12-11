@@ -128,11 +128,15 @@ function renderFields(){
  $("fields").insertAdjacentHTML("beforeend", `
 <div class="field">
 <label>Fotografía de referencia</label>
-<input id="referencePhoto" type="file" accept="image/*" multiple style="display:none" onchange="previewReferencePhoto(event)">
-<input id="cameraReferencePhoto" type="file" accept="image/*" capture="environment" style="display:none" onchange="previewReferencePhoto(event)">
-<button type="button" class="btn" onclick="document.getElementById('referencePhoto').click()">ELEGIR FOTO DE LA GALERÍA</button>
-<button type="button" class="btn secondary" onclick="document.getElementById('cameraReferencePhoto').click()">TOMAR FOTOGRAFÍA</button>
-<p class="photoHelp">Usa el primer botón para buscar fotos guardadas en el teléfono. El segundo abre la cámara. La imagen será una referencia visual; las medidas deben confirmarse manualmente.</p>
+<div class="field">
+<label for="referencePhoto">Elegir una imagen de la galería</label>
+<input id="referencePhoto" type="file" accept="image/*" multiple onchange="previewReferencePhoto(event)">
+</div>
+<div class="field">
+<label for="cameraReferencePhoto">Tomar una fotografía con la cámara</label>
+<input id="cameraReferencePhoto" type="file" accept="image/*" capture="environment" onchange="previewReferencePhoto(event)">
+</div>
+<p class="photoHelp">Pulsa directamente el campo correspondiente. El primero abre el selector de imágenes del teléfono; el segundo solicita la cámara. La fotografía sirve como referencia visual y las medidas deben confirmarse manualmente.</p>
 <img id="referencePhotoPreview" class="photoPreview" alt="Vista previa de la fotografía de referencia">
 <button type="button" id="clearReferencePhoto" class="btn secondary hidden" onclick="clearReferencePhoto()">QUITAR FOTOGRAFÍA</button>
 </div>`);
@@ -155,8 +159,8 @@ function previewReferencePhoto(event){
  reader.readAsDataURL(file);
 }
 function clearReferencePhoto(){
- const input=$("referencePhoto"),img=$("referencePhotoPreview");
- if(input)input.value="";if(img){img.removeAttribute("src");img.style.display="none"}
+ const input=$("referencePhoto"),camera=$("cameraReferencePhoto"),img=$("referencePhotoPreview");
+ if(input)input.value="";if(camera)camera.value="";if(img){img.removeAttribute("src");img.style.display="none"}
  const btn=$("clearReferencePhoto");if(btn)btn.classList.add("hidden");
 }
 function setSection(i,k,val){rejaSections[i][k]=Number(val)||0}

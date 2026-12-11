@@ -80,7 +80,8 @@ puertas:{title:"Puertas y portones",fields:[
 ["openingType","Tipo de apertura","select","abatible","",["Abatible|abatible","Corrediza con riel al suelo|riel","Corrediza autoportante|autoportante"]],
 ["leaves","Cantidad de hojas","select","2","hojas",["Una hoja|1","Dos hojas|2"]],
 ["swingDirection","Sentido de apertura","select","exterior","",["Hacia afuera|exterior","Hacia adentro|interior"]],
-["frame","Perfil del marco","select","1.5","pulgadas",["1|1","1 1/4|1.25","1 1/2|1.5","2|2"]],
+["frame","Ancho de perfil del marco","select","1.5","pulgadas",["1|1","1 1/4|1.25","1 1/2|1.5","2|2","2 1/2|2.5","3|3","3 1/2|3.5","4|4","Personalizar medida|custom"]],
+["customFrame","Medida personalizada del perfil","number","2.5","pulgadas"],
 ["inner","Cantidad de travesaños interiores","number","2","unidades"],["postEmbed","Empotramiento de postes","number","50","cm"],
 ["waste","Desperdicio","number","10","%"],["stock","Largo comercial del perfil","number","6","m"]]},
 estribos:{title:"Hierro y estribos",fields:[
@@ -105,9 +106,9 @@ function renderFields(){
  const d=definitions[current];$("formTitle").textContent="Calculadora de "+d.title.toLowerCase();
  $("fields").innerHTML=d.fields.map(f=>{
   const [id,label,type,val,unit,opts]=f;
-  if(id==="customBar" && current!=="rejas")return "";
+  if((id==="customBar" && current!=="rejas") || (id==="customFrame" && current!=="puertas"))return "";
   let control=type==="select"?`<select id="${id}">${opts.map(o=>{let [t,v]=o.split("|");return `<option value="${v}" ${v===val?'selected':''}>${t}${id==='bar'?' pulgadas':''}</option>`}).join("")}</select>`:`<input id="${id}" type="number" step="any" value="${val}">`;
-  let hide=id==="customBar"?"hidden":"";
+  let hide=(id==="customBar" || id==="customFrame")?"hidden":"";
   return `<div class="field ${hide}" id="wrap_${id}"><label for="${id}">${label} <span class="unit">(${unit})</span></label>${control}</div>`;
  }).join("");
  if(current==="rejas"){
@@ -123,6 +124,7 @@ function renderFields(){
   renderSections();
  }
  if(current==="puertas"){
+  $("frame").addEventListener("change",()=> $("wrap_customFrame").classList.toggle("hidden",$("frame").value!=="custom"));
   $("fields").insertAdjacentHTML("beforeend",`<div class="field"><p class="photoHelp"><strong>Materiales según apertura:</strong> ObraCalc ajustará los herrajes y accesorios según el tipo seleccionado. La fotografía se muestra como referencia, pero todavía no se analiza automáticamente.</p></div>`);
  }
  $("fields").insertAdjacentHTML("beforeend", `
@@ -226,7 +228,8 @@ function calculate(){
  case "puertas":{
  const h=v("height"),opening=v("width"),inner=v("inner"),leaves=Number($("leaves").value),type=$("openingType").value,embed=v("postEmbed");
  if(!(h>0&&opening>0&&stock>0&&inner>=0&&embed>=0)){alert("Ingresa alto, ancho, largo comercial y cantidades válidas.");return}
- const profile=Number($("frame").value),wasteFactor=1+w/100;
+ const profile=$("frame").value==="custom"?v("customFrame"):Number($("frame").value),wasteFactor=1+w/100;
+ if(!(profile>0)){alert("Ingresa una medida personalizada de perfil mayor que cero.");return}
  const leafWidth=type==="abatible"?opening/leaves+1.5:(type==="riel"?opening/leaves+10:opening*1.33/leaves);
  const perimeter=2*(h*leaves+leafWidth*leaves)/100;
  const crossbars=inner*leafWidth*leaves/100;
@@ -240,7 +243,7 @@ function calculate(){
  ["Travesaños interiores",fmt(crossbars)+" m"],
  ["Perfil total con desperdicio",fmt(profileTotal)+" m"],
  ["Barras comerciales de "+fmt(stock)+" m",profilePieces+" unidades"],
- ["Perfil seleccionado",profile+'" pulgadas']
+ ["Ancho de perfil seleccionado",fmt(profile)+' pulgadas']
  ];
  let hardware=[];
  if(type==="abatible"){

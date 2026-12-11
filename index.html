@@ -40,7 +40,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:10px 6px;
 .footer{text-align:center;color:#94a3b8;font-size:11px;padding:18px 4px}
 .resultHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
 @media(max-width:360px){.grid{grid-template-columns:1fr}.modulebar{grid-template-columns:repeat(2,1fr)}}
-</style></head><body><main class="app">
+.photoPreview{display:none;width:100%;max-height:280px;object-fit:contain;border:1px solid var(--line);border-radius:12px;margin-top:10px;background:#f8fafc}.photoHelp{font-size:12px;line-height:1.45;color:var(--muted);margin-top:6px}</style></head><body><main class="app">
 <header class="header"><div class="brand">ObraCalc</div><div class="sub">CALCULADORA DE MATERIALES DE CONSTRUCCIÓN</div><button id="installBtn" class="btn hidden" style="background:#fff;color:#1d4ed8;margin-top:12px" type="button">INSTALAR OBRACALC</button></header>
 <nav class="modulebar" id="modules"></nav>
 <section class="panel">
@@ -112,7 +112,12 @@ function renderFields(){
   <div><label>Izquierdo</label><input id="tubeLeft" type="number" step="0.125" value="1"></div><div><label>Derecho</label><input id="tubeRight" type="number" step="0.125" value="1"></div></div></div>
   <div class="field"><label>Secciones independientes</label><div id="sectionRows"></div>
   <button type="button" class="btn secondary" onclick="addSection()">+ AGREGAR SECCIÓN</button>
-  <button type="button" class="btn secondary" onclick="resetSections()">RESTABLECER SECCIONES</button></div>`);
+  <button type="button" class="btn secondary" onclick="resetSections()">RESTABLECER SECCIONES</button></div>
+  <div class="field"><label for="referencePhoto">Fotografía de referencia de la reja</label>
+  <input id="referencePhoto" type="file" accept="image/*" capture="environment" onchange="previewReferencePhoto(event)">
+  <p class="photoHelp">Puedes tomar una foto con la cámara o elegir una imagen de tu galería. Se usará como guía visual; las medidas deben confirmarse manualmente.</p>
+  <img id="referencePhotoPreview" class="photoPreview" alt="Vista previa de la fotografía de referencia">
+  <button type="button" id="clearReferencePhoto" class="btn secondary hidden" onclick="clearReferencePhoto()">QUITAR FOTOGRAFÍA</button></div>`);
   renderSections();
  }
 }
@@ -123,6 +128,20 @@ function renderSections(){
  <div class="resultHead"><strong>Sección ${i+1}</strong><button type="button" class="btn secondary" style="width:auto;margin:0;padding:7px 10px" onclick="removeSection(${i})">Eliminar</button></div>
  <div class="grid"><div><label>Alto (cm)</label><input type="number" min="1" step="any" value="${s.height}" onchange="setSection(${i},'height',this.value)"></div>
  <div><label>Ancho (cm)</label><input type="number" min="1" step="any" value="${s.width}" onchange="setSection(${i},'width',this.value)"></div></div></div>`).join("");
+}
+function previewReferencePhoto(event){
+ const file=event.target.files&&event.target.files[0]; if(!file)return;
+ if(!file.type.startsWith("image/")){alert("Selecciona un archivo de imagen.");event.target.value="";return}
+ if(file.size>10*1024*1024){alert("La fotografía debe pesar menos de 10 MB.");event.target.value="";return}
+ const reader=new FileReader();
+ reader.onload=()=>{const img=$("referencePhotoPreview");img.src=reader.result;img.style.display="block";$("clearReferencePhoto").classList.remove("hidden")};
+ reader.onerror=()=>alert("No se pudo cargar la fotografía. Intenta nuevamente.");
+ reader.readAsDataURL(file);
+}
+function clearReferencePhoto(){
+ const input=$("referencePhoto"),img=$("referencePhotoPreview");
+ if(input)input.value="";if(img){img.removeAttribute("src");img.style.display="none"}
+ const btn=$("clearReferencePhoto");if(btn)btn.classList.add("hidden");
 }
 function setSection(i,k,val){rejaSections[i][k]=Number(val)||0}
 function addSection(){rejaSections.push({height:100,width:200});renderSections()}

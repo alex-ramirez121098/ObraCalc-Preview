@@ -89,7 +89,7 @@ estribos:{title:"Hierro y estribos",fields:[
 perlines:{title:"Perlines y techos",fields:[
 ["roofLength","Largo del techo","number","600","cm"],["roofWidth","Ancho/inclinación del faldón","number","400","cm"],["spacing","Separación entre perlines","number","100","cm"],["stock","Largo comercial del perlin","number","6","m"],["waste","Desperdicio","number","10","%"]]},
 gypsum:{title:"Gypsum",fields:[
-["roomLength","Largo del área","number","400","cm"],["roomWidth","Ancho del área","number","300","cm"],["sheetL","Largo de lámina","number","244","cm"],["sheetW","Ancho de lámina","number","122","cm"],["studSpacing","Separación de estructura","number","40","cm"],["waste","Desperdicio","number","10","%"]]},
+["roomLength","Largo del área","number","400","cm"],["roomWidth","Ancho del área","number","300","cm"],["sheetL","Largo de lámina","number","244","cm"],["sheetW","Ancho de lámina","number","122","cm"],["studSpacing","Separación de estructura","number","40","cm"],["stock","Largo comercial del perfil","number","6","m"],["waste","Desperdicio","number","10","%"]]},
 concreto:{title:"Concreto",fields:[
 ["cLength","Largo","number","300","cm"],["cWidth","Ancho","number","200","cm"],["cHeight","Espesor/alto","number","10","cm"],["waste","Desperdicio","number","5","%"],["cementYield","Rendimiento de una bolsa","number","0.035","m³/bolsa"],["sandRatio","Arena por m³","number","0.56","m³"],["gravelRatio","Grava por m³","number","0.84","m³"]]},
 paredes:{title:"Paredes y bloques",fields:[
@@ -174,7 +174,7 @@ function resetSections(){rejaSections=[{height:v("height")||100,width:v("width")
 function v(id){return Number($(id)?.value||0)}
 function fmt(n,d=2){return Number(n).toLocaleString("es-NI",{minimumFractionDigits:d,maximumFractionDigits:d})}
 function rows(arr){$("resultRows").innerHTML=arr.map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join("")}
-function show(main,label,arr,note,primary,unit){$("mainResult").textContent=main;$("mainLabel").textContent=label;rows(arr);$("assumption").textContent=note;$("results").classList.remove("hidden");lastPrimary=primary;lastUnit=unit;$("budgetResult").textContent="";}
+function show(main,label,arr,note,primary,unit){$("mainResult").textContent=main;$("mainLabel").textContent=label;rows(arr);$("assumption").textContent=note+" Las cantidades comerciales se redondean siempre hacia arriba a unidades completas; perfiles o materiales de medidas diferentes se mantienen separados."; $("results").classList.remove("hidden");lastPrimary=primary;lastUnit=unit;$("budgetResult").textContent="";}
 function calculate(){
  const w=v("waste"), stock=v("stock")||6; let arr=[], note="", main="",label="",primary=0,unit="";
  switch(current){
@@ -296,10 +296,10 @@ function calculate(){
  note="Se asume que los perlines recorren el largo del techo y se distribuyen a lo ancho según separación máxima indicada. No calcula cerchas, correas de borde, traslapes ni cargas de viento.";
  break}
  case "gypsum":{
- const L=v("roomLength"),W=v("roomWidth"),sl=v("sheetL"),sw=v("sheetW"),ss=v("studSpacing");if(!(L>0&&W>0&&sl>0&&sw>0&&ss>0)){alert("Ingresa medidas válidas.");return}
- const area=L*W/10000,sheetArea=sl*sw/10000,sheets=Math.ceil(area/sheetArea*(1+w/100)),tracks=(Math.ceil(L/ss)+1)*W/100,perimeter=2*(L+W)/100;
+ const L=v("roomLength"),W=v("roomWidth"),sl=v("sheetL"),sw=v("sheetW"),ss=v("studSpacing"),st=v("stock")||6;if(!(L>0&&W>0&&sl>0&&sw>0&&ss>0&&st>0)){alert("Ingresa medidas válidas.");return}
+ const area=L*W/10000,sheetArea=sl*sw/10000,sheets=Math.ceil(area/sheetArea*(1+w/100)),tracks=(Math.ceil(L/ss)+1)*W/100,perimeter=2*(L+W)/100,trackPieces=Math.ceil(tracks*(1+w/100)/st),perimeterPieces=Math.ceil(perimeter*(1+w/100)/st);
  main=sheets+" láminas";label="Láminas estimadas";primary=sheets;unit="láminas";
- arr=[["Área",fmt(area)+" m²"],["Área por lámina",fmt(sheetArea)+" m²"],["Láminas con desperdicio",sheets+" unidades"],["Estructura secundaria aproximada",fmt(tracks)+" m"],["Canal perimetral",fmt(perimeter)+" m"]];
+ arr=[["Área",fmt(area)+" m²"],["Área por lámina",fmt(sheetArea)+" m²"],["Láminas con desperdicio",sheets+" unidades"],["Estructura secundaria aproximada",fmt(tracks*(1+w/100))+" m"],["Barras comerciales para estructura secundaria de "+fmt(st)+" m",trackPieces+" unidades completas"],["Canal perimetral",fmt(perimeter*(1+w/100))+" m"],["Barras comerciales para canal perimetral de "+fmt(st)+" m",perimeterPieces+" unidades completas"]];
  note="Estimación para una superficie plana y una sola cara/cielo. No contempla juntas, recortes, doble capa, vanos, tornillos ni distribución exacta de perfiles.";
  break}
  case "concreto":{

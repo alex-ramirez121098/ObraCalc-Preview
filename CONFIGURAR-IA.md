@@ -38,6 +38,6 @@ Este archivo explica cómo activar el análisis de fotografías sin publicar la 
 
 ## Conectar la interfaz de ObraCalc
 
-Después de implementar el Worker, copia su URL HTTPS pública. En `index.html`, busca `const AI_ENDPOINT = "";` y pega la URL entre las comillas. Guarda el archivo y publica el cambio. No pegues la clave de API en ese campo: ahí va únicamente la URL pública del Worker. El botón de análisis de foto y el chat del asistente usan el mismo Worker.
+Después de implementar el Worker, copia su URL HTTPS pública. En el archivo `ai-config.js`, busca `window.OBRACALC_AI_ENDPOINT = "";` y pega la URL HTTPS pública del Worker entre las comillas. Guarda el archivo y publica el cambio. Así no necesitas modificar el código principal de la aplicación. No pegues la clave de API en ese campo: ahí va únicamente la URL pública del Worker. El botón de análisis de foto y el chat del asistente usan el mismo Worker.
 
 **Protección adicional obligatoria antes de abrirlo al público:** activa una regla de límite de solicitudes por IP en Cloudflare para el endpoint del Worker y establece límites de gasto/uso en la cuenta de API. CORS limita el origen del navegador, pero no evita por sí solo llamadas automatizadas.
